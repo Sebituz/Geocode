@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Registro - GEOCODE</title>
+  <link rel="stylesheet" href="estilo.css" />
+</head>
+<body>
+  <header class="header">
+    <img src="imagenes/logo.png" alt="Logo GEOCODE" class="logo" />
+    <h1>Crea una cuenta</h1>
+  </header>
+
+  <main class="main">
+    <form id="register-form" class="register-form">
+      <div class="row">
+        <input id="reg-nombres" type="text" placeholder="Nombres" required />
+        <input id="reg-apellidos" type="text" placeholder="Apellidos" required />
+      </div>
+      <div class="row">
+        <label>Fecha de nacimiento</label>
+      </div>
+      <div class="row">
+        <input id="reg-dia" type="text" placeholder="Día" class="small-input" required />
+        <input id="reg-mes" type="text" placeholder="Mes" class="small-input" required />
+        <input id="reg-anio" type="text" placeholder="Año" class="small-input" required />
+      </div>
+      <div class="row">
+        <input id="reg-cedula" type="text" placeholder="Cédula" required />
+      </div>
+      <input id="reg-email" type="email" placeholder="Correo electrónico" required />
+      <input id="reg-password" type="password" placeholder="Contraseña" required />
+      <input id="reg-password2" type="password" placeholder="Confirma tu contraseña" required />
+
+      <button type="submit">Registrarse</button>
+      <a href="login.html" class="login-link">¿Ya tienes una cuenta?</a>
+    </form>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

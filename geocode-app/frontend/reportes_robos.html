@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reportar robo</title>
+  <link rel="stylesheet" href="estilo.css" />
+</head>
+
+<body>
+  <!-- Header igual al index -->
+  <div class="header">
+    <img src="imagenes/logo.png" alt="Logo GEOCODE" class="logo" />
+    <span class="title">GEOCODE</span>
+  </div>
+
+  <!-- Layout principal con sidebar + contenido -->
+  <div class="container">
+    <div class="sidebar">
+      <img src="imagenes/fotodeperfil.png" alt="Perfil" class="profile" />
+      <h3 id="user-name">Cargando...</h3>
+      <a href="#">Editar datos personales</a>
+      <a href="#">Cambiar contraseña</a>
+      <a href="#">Reportes hechos</a>
+      <a href="#" id="logout-btn" class="logout">Cerrar sesión</a>
+    </div>
+
+    <div class="main-content">
+      <h2 style="margin-top:0;">Reporte de robo</h2>
+      <p style="margin-bottom:24px;">Todos los campos son obligatorios. Si eliges “Otro”, especifica el equipo.</p>
+
+      <form id="form-robo" class="report-form">
+        <div class="form-grid">
+          <label for="fecha_robo">Fecha de robo:</label>
+          <input type="date" id="fecha_robo" name="fecha_robo" required />
+
+          <label for="lugar_robo">Lugar de robo:</label>
+          <input type="text" id="lugar_robo" name="lugar_robo" placeholder="Ciudad, dirección o lugar" required />
+
+          <label for="link_denuncia">Link denuncia:</label>
+          <input type="text" id="link_denuncia" name="link_denuncia" placeholder="https://..." required />
+
+          <label for="equipo">Equipo robado:</label>
+          <select id="equipo" name="equipo" required>
+            <option value="">-- Selecciona --</option>
+            <option value="estacion_total">Estación total</option>
+            <option value="nivel_precision">Nivel de precisión</option>
+            <option value="gps">GPS</option>
+            <option value="drone">Drone</option>
+            <option value="otro">Otro (especificar)</option>
+          </select>
+
+          <label for="equipo_otro" id="label_equipo_otro" style="display:none;">Especifica el equipo:</label>
+          <input type="text" id="equipo_otro" name="equipo_otro" placeholder="¿Qué equipo?" style="display:none;" />
+
+          <label for="marca">Marca del equipo:</label>
+          <input type="text" id="marca" name="marca" required />
+
+          <label for="serial">Serial del equipo:</label>
+          <input type="text" id="serial" name="serial" required />
+
+          <label for="otras_descripciones" class="textarea-label">Otras descripciones:</label>
+          <textarea id="otras_descripciones" name="otras_descripciones" rows="4"
+            placeholder="Color, accesorios, detalles de hurto..." required></textarea>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn">Enviar reporte</button>
+        </div>
+
+        <div id="msg" class="msg" role="alert" style="margin-top:12px;"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Mostrar/ocultar campo "otro"
+    const selectEquipo = document.getElementById('equipo');
+    const inputOtro = document.getElementById('equipo_otro');
+    const labelOtro = document.getElementById('label_equipo_otro');
+
+    selectEquipo.addEventListener('change', () => {
+      const esOtro = selectEquipo.value === 'otro';
+      inputOtro.style.display = esOtro ? 'block' : 'none';
+      labelOtro.style.display = esOtro ? 'block' : 'none';
+      inputOtro.required = esOtro;
+      if (!esOtro) inputOtro.value = '';
+    });
+
+    // Envío de formulario
+    const form = document.getElementById('form-robo');
+    const msg = document.getElementById('msg');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.textContent = '';
+
+      const payload = {
+        fecha_robo: document.getElementById('fecha_robo').value,
+        lugar_robo: document.getElementById('lugar_robo').value.trim(),
+        link_denuncia: document.getElementById('link_denuncia').value.trim(),
+        equipo: document.getElementById('equipo').value,
+        equipo_otro: (document.getElementById('equipo_otro').value || '').trim(),
+        serial: document.getElementById('serial').value.trim(),
+        marca: document.getElementById('marca').value.trim(),
+        otras_descripciones: document.getElementById('otras_descripciones').value.trim(),
+      };
+
+      const headers = { 'Content-Type': 'application/json' };
+      const token = localStorage.getItem('token');
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      // fallback para pruebas sin auth real (quitar en prod)
+      const userId = localStorage.getItem('user_id');
+      if (userId) headers['x-user-id'] = userId;
+
+      try {
+        const res = await fetch('/api/robos', { method: 'POST', headers, body: JSON.stringify(payload) });
+        const data = await res.json();
+        if (!res.ok) {
+          msg.textContent = data?.errors ? data.errors.map(e => e.msg).join(' | ') : (data?.error || 'Error');
+          msg.className = 'msg error';
+        } else {
+          msg.textContent = 'Reporte enviado correctamente.';
+          msg.className = 'msg success';
+          form.reset();
+          selectEquipo.dispatchEvent(new Event('change')); // oculta "otro" si quedó
+        }
+      } catch (err) {
+        console.error(err);
+        msg.textContent = 'Error de red o servidor no disponible.';
+        msg.className = 'msg error';
+      }
+    });
+  </script>
+
+  <!-- Reutiliza tu lógica de sesión/usuario y logout -->
+  <script src="script.js"></script>
+</body>
+
+</html>
