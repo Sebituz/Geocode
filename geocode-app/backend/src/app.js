@@ -6,8 +6,8 @@ import { fileURLToPath } from "url";
 import dotenv from "dotenv";
 import cors from "cors";
 
-import authRouter from "./routes/auth.routes.js"; // Deja esta import si la tienes
-import robosRoutes from "./routes/robos.routes.js"; // Rutas de reportes de robos (ESM)
+import authRouter from "./routes/auth.routes.js";
+import robosRoutes from "./routes/robos.routes.js";
 
 dotenv.config();
 
@@ -16,18 +16,15 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
-/* --------------------------- Parsers / CORS --------------------------- */
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN || true, // ej: "http://localhost:5173"
+    origin: process.env.CORS_ORIGIN || true,
     credentials: true,
   })
 );
 
-/* ---------------------------- Sesiones ---------------------------- */
-// (Para producción, usa un store persistente: connect-redis, connect-mongo, etc.)
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "dev-secret",
@@ -37,48 +34,38 @@ app.use(
       httpOnly: true,
       sameSite: "lax",
       maxAge: 1000 * 60 * 60 * 8, // 8h
-      // secure: true,           // habilítalo si sirves por HTTPS
     },
   })
 );
 
-/* ------------------------- Archivos estáticos ------------------------- */
 const publicPath = path.resolve(__dirname, "../../frontend");
 app.use(express.static(publicPath, { index: false })); // No servir index automático
 
-/* ----------------------------- Rutas API ----------------------------- */
-app.use("/api/auth", authRouter); // si no tienes auth, comenta esta línea
-app.use(robosRoutes); // expone /api/robos (POST/GET)
+app.use("/api/auth", authRouter);
+app.use(robosRoutes);
 
-/* ------------------------- Rutas de páginas -------------------------- */
-// Página raíz -> login
 app.get("/", (req, res) => {
   res.sendFile(path.join(publicPath, "login.html"));
 });
 
-// Comodín para cualquier .html del frontend.
-// Protege con sesión todo lo que no esté en "publicPages".
 app.get("/*.html", (req, res, next) => {
   const file = req.path.replace(/^\//, "");
-  const publicPages = new Set(["login.html", "registro.html"]); // públicas
+  const publicPages = new Set(["login.html", "registro.html"]);
 
   if (!publicPages.has(file) && !req.session.userId) {
     return res.redirect("/login.html");
   }
   res.sendFile(path.join(publicPath, file), (err) => {
-    if (err) next(); // si no existe el archivo, pasa al 404
+    if (err) next();
   });
 });
 
-/* --------------------------- Health & 404 ---------------------------- */
 app.get("/health", (req, res) => res.json({ ok: true }));
 
-// 404 básico (puedes redirigir a login o servir una 404.html si la tienes)
 app.use((req, res) => {
   res.status(404).sendFile(path.join(publicPath, "login.html"));
 });
 
-/* --------------------------- Arranque server ------------------------- */
 const PORT = Number(process.env.PORT || 3000);
 const server = app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
